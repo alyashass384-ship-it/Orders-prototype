@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Мои заказы → Накладные → Оплата · прототип</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Manrope:wght@600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#E9ECF3; --screen:#F5F6FB; --surface:#FFFFFF;
+    --ink:#19223A; --ink-2:#5C6580; --ink-3:#98A1B8;
+    --line:#E7EAF1; --line-2:#EEF0F6; --brand:#26315C;
+
+    /* invoice status palette */
+    --proc-t:#5C6580; --proc-b:#EEF0F6; --proc-d:#98A1B8;
+    --tr-t:#1B4FCF;   --tr-b:#E4ECFF;   --tr-d:#2F6BFF;
+    --dl-t:#985212;   --dl-b:#FBEEDA;   --dl-d:#E0892A;
+    --pd-t:#0E7A46;   --pd-b:#E2F6EB;   --pd-d:#1FA463;
+    --cn-t:#B42318;   --cn-b:#FDE7E5;   --cn-d:#E5544B;
+
+    --r:18px;
+    --shadow:0 1px 2px rgba(25,34,58,.05), 0 8px 24px rgba(25,34,58,.06);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Golos Text",system-ui,sans-serif;
+    background:
+      radial-gradient(1200px 600px at 80% -10%, #F1EEFB 0%, transparent 55%),
+      radial-gradient(900px 500px at 0% 110%, #E6F0F2 0%, transparent 50%),
+      var(--bg);
+    color:var(--ink); min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;
+    padding:34px 16px 70px; -webkit-font-smoothing:antialiased;
+  }
+
+  .lead{width:100%;max-width:430px;margin-bottom:6px}
+  .lead .eyebrow{font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin:0 0 8px}
+  .lead h1{font-family:"Manrope",sans-serif;font-weight:800;font-size:21px;line-height:1.25;margin:0 0 6px;letter-spacing:-.01em}
+  .lead p{font-size:13.5px;line-height:1.5;color:var(--ink-2);margin:0}
+
+  /* phone */
+  .phone{
+    width:100%;max-width:412px;margin-top:24px;background:var(--screen);
+    border-radius:42px;padding:12px;border:1px solid #DADEEA;
+    box-shadow:0 2px 6px rgba(25,34,58,.08), 0 30px 60px -20px rgba(25,34,58,.30);
+  }
+  .bezel{background:var(--screen);border-radius:32px;overflow:hidden;position:relative;height:780px;display:flex;flex-direction:column}
+  .statusbar{display:flex;justify-content:space-between;align-items:center;padding:14px 22px 6px;font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:600;color:var(--ink);flex:none}
+  .statusbar .dots{display:flex;gap:5px;align-items:center}
+  .statusbar .dots span{width:5px;height:5px;border-radius:50%;background:var(--ink);opacity:.85}
+  .statusbar .batt{width:22px;height:11px;border:1.5px solid var(--ink);border-radius:3px;position:relative;opacity:.85}
+  .statusbar .batt::after{content:"";position:absolute;right:-3px;top:3px;width:2px;height:5px;background:var(--ink);border-radius:0 1px 1px 0}
+  .statusbar .batt::before{content:"";position:absolute;left:1px;top:1px;bottom:1px;width:70%;background:var(--ink);border-radius:1px}
+
+  .navbar{display:flex;align-items:center;gap:12px;padding:6px 16px 12px;flex:none}
+  .iconbtn{width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:#fff;display:grid;place-items:center;color:var(--ink);cursor:pointer;flex:none}
+  .iconbtn:focus-visible{outline:2px solid var(--tr-d);outline-offset:2px}
+  .navbar .title{flex:1;font-family:"Manrope";font-weight:800;font-size:20px;letter-spacing:-.01em}
+  .navbar .title.center{text-align:center;font-size:15px;font-weight:700}
+  .navbar .ghost{width:38px;flex:none}
+
+  .scroll{flex:1;overflow-y:auto;padding:4px 16px 28px}
+  .scroll::-webkit-scrollbar{width:0}
+
+  /* badges */
+  .badge{display:inline-flex;align-items:center;gap:6px;flex:none;font-weight:600;font-size:11.5px;padding:6px 10px;border-radius:999px;line-height:1;white-space:nowrap}
+  .badge .bd{width:7px;height:7px;border-radius:50%}
+  .s-proc{color:var(--proc-t);background:var(--proc-b)} .s-proc .bd{background:var(--proc-d)}
+  .s-tr{color:var(--tr-t);background:var(--tr-b)} .s-tr .bd{background:var(--tr-d)}
+  .s-dl{color:var(--dl-t);background:var(--dl-b)} .s-dl .bd{background:var(--dl-d)}
+  .s-pd{color:var(--pd-t);background:var(--pd-b)} .s-pd .bd{background:var(--pd-d)}
+  .s-cn{color:var(--cn-t);background:var(--cn-b)} .s-cn .bd{background:var(--cn-d)}
+
+  /* ---------- ORDER LIST ---------- */
+  .listsub{font-size:13px;color:var(--ink-2);margin:0 2px 14px}
+  .ocard{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);padding:16px;margin-bottom:12px;cursor:pointer;font-family:inherit;transition:transform .12s ease, box-shadow .12s ease}
+  .ocard:active{transform:scale(.99)}
+  .ocard:focus-visible{outline:2px solid var(--tr-d);outline-offset:2px}
+  .ocard-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .ocard-top .onum{font-family:"Manrope";font-weight:800;font-size:17px}
+  .ocard-meta{font-family:"JetBrains Mono",monospace;font-size:10.5px;color:var(--ink-3);letter-spacing:.02em;margin-top:6px;text-transform:uppercase}
+  .ocard-bottom{display:flex;justify-content:space-between;align-items:center;margin-top:13px;padding-top:13px;border-top:1px solid var(--line-2)}
+  .ocard-bottom .osum{font-family:"Manrope";font-weight:700;font-size:16px}
+  .ocard-bottom .osum small{font-weight:600;font-size:12px;color:var(--ink-3)}
+  .ocard-bottom .oinv{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-2)}
+  .ocard-bottom .oinv svg{color:var(--ink-3)}
+
+  /* ---------- ORDER DETAILS ---------- */
+  .orderhead{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--shadow);margin-bottom:18px}
+  .orderhead .row1{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .orderhead .onum{font-family:"Manrope";font-weight:800;font-size:23px;letter-spacing:-.01em}
+  .orderhead .meta{font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--ink-3);margin-top:4px;letter-spacing:.02em}
+  .prog{margin-top:16px}
+  .prog .track{display:flex;gap:4px;height:8px}
+  .prog .seg{flex:1;border-radius:4px;background:var(--line)}
+  .prog .seg.proc{background:var(--proc-d)} .prog .seg.tr{background:var(--tr-d)}
+  .prog .seg.dl{background:var(--dl-d)} .prog .seg.pd{background:var(--pd-d)} .prog .seg.cn{background:var(--cn-d)}
+  .sums{display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding-top:15px;border-top:1px solid var(--line-2)}
+  .sums .lbl{font-size:12.5px;color:var(--ink-2)}
+  .sums .val{font-family:"Manrope";font-weight:700;font-size:17px}
+  .topay{display:flex;justify-content:space-between;align-items:center;margin-top:10px;background:var(--dl-b);color:var(--dl-t);border-radius:12px;padding:10px 13px;font-size:13px;font-weight:600}
+  .topay b{font-family:"Manrope";font-weight:800}
+
+  .hint{display:flex;gap:9px;align-items:flex-start;font-size:12.5px;line-height:1.45;color:var(--ink-2);background:#fff;border:1px dashed var(--line);border-radius:14px;padding:11px 13px;margin-bottom:16px}
+  .hint svg{flex:none;margin-top:1px;color:var(--ink-3)}
+  .sectlabel{font-family:"JetBrains Mono",monospace;font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-3);margin:0 2px 12px}
+
+  /* invoice card */
+  .invoice{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden;margin-bottom:12px}
+  .invoice.cancelled{opacity:.72}
+  .inv-head{display:flex;align-items:center;gap:11px;padding:14px 15px}
+  .inv-chip{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none;color:#fff}
+  .inv-chip.proc{background:var(--proc-d)} .inv-chip.tr{background:var(--tr-d)}
+  .inv-chip.dl{background:var(--dl-d)} .inv-chip.pd{background:var(--pd-d)} .inv-chip.cn{background:var(--cn-d)}
+  .inv-title{font-family:"Manrope";font-weight:700;font-size:14.5px}
+  .inv-meta{font-family:"JetBrains Mono",monospace;font-size:10.5px;color:var(--ink-3);margin-top:3px;letter-spacing:.02em}
+  .inv-head .spacer{flex:1}
+  .inv-items{padding:2px 15px 6px;border-top:1px solid var(--line-2)}
+  .item{display:flex;align-items:center;gap:11px;padding:9px 0}
+  .item + .item{border-top:1px solid var(--line-2)}
+  .item .mark{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;flex:none}
+  .item .mark.done{background:var(--pd-b);color:var(--pd-t)}
+  .item .mark.wait{border:2px solid var(--line);color:transparent}
+  .item .mark.no{background:var(--cn-b);color:var(--cn-t)}
+  .item .name{flex:1;font-size:14.5px;font-weight:500;color:var(--ink)}
+  .item.cancel .name{text-decoration:line-through;color:var(--ink-3)}
+  .item .qty{font-family:"JetBrains Mono",monospace;font-size:12.5px;font-weight:600;color:var(--ink-2);background:var(--line-2);padding:4px 9px;border-radius:8px}
+
+  .pay-row{padding:6px 15px 15px}
+  .paybtn{width:100%;border:0;border-radius:13px;background:var(--dl-d);color:#fff;font-family:"Golos Text";font-weight:600;font-size:14.5px;padding:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:filter .15s ease}
+  .paybtn:hover{filter:brightness(.96)} .paybtn:active{filter:brightness(.9)}
+  .paybtn:focus-visible{outline:2px solid var(--dl-t);outline-offset:2px}
+  .paid-note{padding:4px 15px 14px;display:flex;align-items:center;gap:7px;color:var(--pd-t);font-size:12.5px;font-weight:600}
+
+  .screen{display:none;flex:1;flex-direction:column;min-height:0}
+  .screen.active{display:flex;animation:fade .24s ease}
+  @keyframes fade{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:none}}
+
+  /* payment sheet */
+  .overlay{position:absolute;inset:0;background:rgba(20,26,44,.42);opacity:0;pointer-events:none;transition:.22s ease;z-index:20}
+  .overlay.show{opacity:1;pointer-events:auto}
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:24px 24px 0 0;padding:8px 20px 24px;transform:translateY(102%);transition:transform .28s cubic-bezier(.2,.8,.2,1);z-index:21}
+  .sheet.show{transform:none}
+  .sheet .grip{width:40px;height:4px;border-radius:2px;background:var(--line);margin:6px auto 16px}
+  .sheet h3{font-family:"Manrope";font-weight:800;font-size:18px;margin:0 0 4px}
+  .sheet .sub{font-size:13px;color:var(--ink-2);margin:0 0 16px}
+  .sheet .line{display:flex;justify-content:space-between;font-size:14px;padding:9px 0;border-top:1px solid var(--line-2)}
+  .sheet .line.total{font-family:"Manrope";font-weight:800;font-size:18px;border-top:1px solid var(--line);margin-top:4px;padding-top:13px}
+  .sheet .actions{display:flex;gap:10px;margin-top:18px}
+  .sheet .actions button{flex:1;border-radius:13px;padding:14px;font-family:"Golos Text";font-weight:600;font-size:14.5px;cursor:pointer;border:1px solid var(--line)}
+  .sheet .cancel{background:#fff;color:var(--ink-2)}
+  .sheet .confirm{background:var(--pd-d);color:#fff;border-color:var(--pd-d);flex:1.6}
+
+  .toast{position:absolute;left:50%;bottom:24px;transform:transl(-50%,20px);transform:translateX(-50%) translateY(24px);background:var(--brand);color:#fff;padding:12px 18px;border-radius:14px;font-size:13.5px;font-weight:600;display:flex;gap:9px;align-items:center;opacity:0;pointer-events:none;transition:.28s ease;z-index:30;box-shadow:0 12px 30px rgba(25,34,58,.3)}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  @media (max-width:440px){body{padding:20px 10px 50px}.bezel{height:auto;min-height:700px}}
+</style>
+</head>
+<body>
+
+  <div class="lead">
+    <p class="eyebrow">Раздел «Мои заказы» · новый сценарий</p>
+    <h1>Заказ → Накладная → Товары</h1>
+    <p>Один заказ исполняется несколькими накладными со своими статусами и оплатой. Нажмите на заказ, чтобы открыть детали; в детальном экране можно оплатить доставленную накладную.</p>
+  </div>
+
+  <div class="phone">
+    <div class="bezel">
+      <div class="statusbar">
+        <span>9:41</span>
+        <div class="dots"><span></span><span></span><span></span><span></span><div class="batt"></div></div>
+      </div>
+
+      <!-- ===== SCREEN: ORDER LIST ===== -->
+      <div class="screen active" id="screen-list">
+        <div class="navbar"><div class="title">Мои заказы</div></div>
+        <div class="scroll">
+          <p class="listsub">Заказы оформляет торговый агент — здесь вы видите их статус и оплачиваете доставленное.</p>
+          <div id="orderlist"></div>
+        </div>
+      </div>
+
+      <!-- ===== SCREEN: ORDER DETAILS ===== -->
+      <div class="screen" id="screen-details">
+        <div class="navbar">
+          <button class="iconbtn" aria-label="Назад" onclick="goList()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <div class="title center">Заказ</div>
+          <div class="ghost"></div>
+        </div>
+        <div class="scroll" id="detailbody"></div>
+      </div>
+
+      <!-- payment sheet -->
+      <div class="overlay" id="overlay" onclick="closePay()"></div>
+      <div class="sheet" id="sheet">
+        <div class="grip"></div>
+        <h3 id="sheet-title">Оплата накладной</h3>
+        <p class="sub" id="sheet-sub"></p>
+        <div id="sheet-lines"></div>
+        <div class="actions">
+          <button class="cancel" onclick="closePay()">Отмена</button>
+          <button class="confirm" id="sheet-confirm">Оплатить</button>
+        </div>
+      </div>
+
+      <div class="toast" id="toast">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+        <span id="toast-text">Накладная оплачена</span>
+      </div>
+
+    </div>
+  </div>
+
+<script>
+/* ---------- data ---------- */
+const ORDERS = [
+  { num:123, date:"28 июн 2026", invoices:[
+    { status:"paid",      sum:4200,  items:[{n:"Kinder",q:10}] },
+    { status:"delivered", sum:15000, items:[{n:"Jack Daniel's",q:20},{n:"Finlandia",q:20}] },
+    { status:"transit",   sum:6300,  items:[{n:"Bud",q:30}] },
+    { status:"processing",sum:480,   items:[{n:"Fairy",q:2}] },
+    { status:"cancelled", sum:1100,  items:[{n:"Pringles",q:5}] },
+  ]},
+  { num:124, date:"27 июн 2026", invoices:[
+    { status:"transit", sum:42000, items:[{n:"Kinder",q:100}] },
+  ]},
+  { num:125, date:"24 июн 2026", invoices:[
+    { status:"paid", sum:9600, items:[{n:"Coca-Cola",q:48}] },
+    { status:"paid", sum:5400, items:[{n:"Lay's",q:30}] },
+  ]},
+  { num:126, date:"29 июн 2026", invoices:[
+    { status:"processing", sum:6000, items:[{n:"Snickers",q:40}] },
+    { status:"processing", sum:3120, items:[{n:"Lipton",q:24}] },
+  ]},
+  { num:127, date:"20 июн 2026", invoices:[
+    { status:"cancelled", sum:4800, items:[{n:"Pepsi",q:24}] },
+  ]},
+];
+
+/* ---------- meta ---------- */
+const INV = {
+  processing:{label:"В обработке", cls:"s-proc", chip:"proc", icon:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'},
+  transit:{label:"В пути", cls:"s-tr", chip:"tr", icon:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="5" width="11" height="10" rx="1"/><path d="M12 8h4l3 3v4h-7z"/><circle cx="5" cy="16" r="1.6"/><circle cx="16" cy="16" r="1.6"/></svg>'},
+  delivered:{label:"Доставлена", cls:"s-dl", chip:"dl", icon:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/></svg>'},
+  paid:{label:"Оплачено", cls:"s-pd", chip:"pd", icon:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>'},
+  cancelled:{label:"Отменена", cls:"s-cn", chip:"cn", icon:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>'},
+};
+const ORDER_ST = {
+  processing:{label:"В обработке", cls:"s-proc"},
+  transit:{label:"В пути", cls:"s-tr"},
+  delivered:{label:"Доставлен", cls:"s-pd"},
+  cancelled:{label:"Отменён", cls:"s-cn"},
+};
+const PROG_CLS = {processing:"proc",transit:"tr",delivered:"dl",paid:"pd",cancelled:"cn"};
+
+/* ---------- helpers ---------- */
+function money(n){ return n.toLocaleString("ru-RU").replace(/,/g," ") + " сом"; }
+function plural(n,f){ const a=n%10,b=n%100; if(a===1&&b!==11)return f[0]; if(a>=2&&a<=4&&(b<10||b>=20))return f[1]; return f[2]; }
+function activeInv(o){ return o.invoices.filter(i=>i.status!=="cancelled"); }
+function orderStatus(o){
+  const act = activeInv(o);
+  if(act.length===0) return "cancelled";
+  if(act.every(i=>i.status==="paid"||i.status==="delivered")) return "delivered";
+  if(act.every(i=>i.status==="processing")) return "processing";
+  return "transit";
+}
+function orderSum(o){ return activeInv(o).reduce((s,i)=>s+i.sum,0); }
+function toPay(o){ return o.invoices.filter(i=>i.status==="delivered").reduce((s,i)=>s+i.sum,0); }
+function posCount(o){ return activeInv(o).reduce((s,i)=>s+i.items.length,0); }
+function unitCount(o){ return activeInv(o).reduce((s,i)=>s+i.items.reduce((a,x)=>a+x.q,0),0); }
+
+/* ---------- render: list ---------- */
+function renderList(){
+  const root = document.getElementById("orderlist");
+  root.innerHTML = ORDERS.map((o,i)=>{
+    const st = ORDER_ST[orderStatus(o)];
+    const invN = o.invoices.length;
+    const pc = posCount(o), uc = unitCount(o);
+    const sum = orderStatus(o)==="cancelled" ? "—" : money(orderSum(o));
+    return `
+      <button class="ocard" onclick="openOrder(${i})">
+        <div class="ocard-top">
+          <span class="onum">Заказ №${o.num}</span>
+          <span class="badge ${st.cls}"><span class="bd"></span>${st.label}</span>
+        </div>
+        <div class="ocard-meta">${o.date.toUpperCase()} · ${pc} ${plural(pc,["ТОВАР","ТОВАРА","ТОВАРОВ"])} · ${uc} ШТ</div>
+        <div class="ocard-bottom">
+          <span class="osum">${sum}</span>
+          <span class="oinv">${invN} ${plural(invN,["накладная","накладные","накладных"])}
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+          </span>
+        </div>
+      </button>`;
+  }).join("");
+}
+
+/* ---------- render: details ---------- */
+let CURRENT = 0;
+function renderDetails(){
+  const o = ORDERS[CURRENT];
+  const st = ORDER_ST[orderStatus(o)];
+  const invN = o.invoices.length;
+  const pc = posCount(o), uc = unitCount(o);
+  const segs = o.invoices.map(i=>`<div class="seg ${PROG_CLS[i.status]}"></div>`).join("");
+  const pay = toPay(o);
+
+  const head = `
+    <div class="orderhead">
+      <div class="row1">
+        <div>
+          <div class="onum">Заказ №${o.num}</div>
+          <div class="meta">${o.date.toUpperCase()} · ${pc} ${plural(pc,["ТОВАР","ТОВАРА","ТОВАРОВ"])} · ${uc} ШТ</div>
+        </div>
+        <span class="badge ${st.cls}"><span class="bd"></span>${st.label}</span>
+      </div>
+      <div class="prog"><div class="track">${segs}</div></div>
+      <div class="sums">
+        <span class="lbl">Сумма заказа · ${invN} ${plural(invN,["накладная","накладные","накладных"])}</span>
+        <span class="val">${orderStatus(o)==="cancelled"?"—":money(orderSum(o))}</span>
+      </div>
+      ${pay>0?`<div class="topay"><span>К оплате</span><b>${money(pay)}</b></div>`:""}
+    </div>`;
+
+  const hint = `
+    <div class="hint">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13" rx="1.5"/><path d="M16 8h4l3 3v5h-7z"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="18.5" cy="18.5" r="2"/></svg>
+      <span>Заказ везут несколькими накладными. Каждая приезжает и оплачивается отдельно.</span>
+    </div>`;
+
+  const cards = o.invoices.map((inv,ii)=>{
+    const m = INV[inv.status];
+    const delivered = (inv.status==="paid"||inv.status==="delivered");
+    const items = inv.items.map(it=>{
+      let mark='wait', ic='';
+      if(inv.status==="cancelled"){ mark='no'; ic='<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>'; }
+      else if(delivered){ mark='done'; ic='<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>'; }
+      return `<div class="item ${inv.status==="cancelled"?"cancel":""}"><span class="mark ${mark}">${ic}</span><span class="name">${it.n}</span><span class="qty">×${it.q}</span></div>`;
+    }).join("");
+
+    let action = "";
+    if(inv.status==="delivered") action = `<div class="pay-row"><button class="paybtn" onclick="openPay(${ii})"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>Оплатить · ${money(inv.sum)}</button></div>`;
+    else if(inv.status==="paid") action = `<div class="paid-note"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Оплачено · ${money(inv.sum)}</div>`;
+
+    const itemsN = inv.items.length;
+    return `
+      <div class="invoice ${inv.status==="cancelled"?"cancelled":""}">
+        <div class="inv-head">
+          <div class="inv-chip ${m.chip}">${m.icon}</div>
+          <div>
+            <div class="inv-title">Накладная №${ii+1}</div>
+            <div class="inv-meta">${itemsN} ${plural(itemsN,["ТОВАР","ТОВАРА","ТОВАРОВ"])} · ${money(inv.sum)}</div>
+          </div>
+          <span class="spacer"></span>
+          <span class="badge ${m.cls}"><span class="bd"></span>${m.label}</span>
+        </div>
+        <div class="inv-items">${items}</div>
+        ${action}
+      </div>`;
+  }).join("");
+
+  document.getElementById("detailbody").innerHTML =
+    head + hint + `<p class="sectlabel">Накладные · ${invN}</p>` + cards;
+}
+
+/* ---------- navigation ---------- */
+function openOrder(i){ CURRENT=i; renderDetails(); show("screen-details"); }
+function goList(){ renderList(); show("screen-list"); }
+function show(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active", s.id===id));
+  document.querySelector("#"+id+" .scroll").scrollTop = 0;
+}
+
+/* ---------- payment ---------- */
+let PAY_IDX = null;
+function openPay(ii){
+  const o = ORDERS[CURRENT], inv = o.invoices[ii];
+  PAY_IDX = ii;
+  document.getElementById("sheet-title").textContent = `Оплата накладной №${ii+1}`;
+  document.getElementById("sheet-sub").textContent = inv.items.map(x=>x.n).join(", ");
+  document.getElementById("sheet-lines").innerHTML =
+    inv.items.map(x=>`<div class="line"><span>${x.n} · ×${x.q}</span></div>`).join("") +
+    `<div class="line total"><span>К оплате</span><span>${money(inv.sum)}</span></div>`;
+  document.getElementById("sheet-confirm").textContent = `Оплатить · ${money(inv.sum)}`;
+  document.getElementById("overlay").classList.add("show");
+  document.getElementById("sheet").classList.add("show");
+}
+function closePay(){
+  document.getElementById("overlay").classList.remove("show");
+  document.getElementById("sheet").classList.remove("show");
+  PAY_IDX = null;
+}
+document.getElementById("sheet-confirm").addEventListener("click", ()=>{
+  if(PAY_IDX===null) return;
+  ORDERS[CURRENT].invoices[PAY_IDX].status = "paid";
+  closePay();
+  renderDetails();
+  toast("Накладная оплачена");
+});
+let toastTimer=null;
+function toast(t){
+  const el=document.getElementById("toast");
+  document.getElementById("toast-text").textContent=t;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.classList.remove("show"),2400);
+}
+
+renderList();
+</script>
+</body>
+</html>
